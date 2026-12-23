@@ -41,13 +41,20 @@
       if(mini.scrollWidth>mini.clientWidth) mini.scrollTo({left:a.offsetLeft-mini.clientWidth/2+a.offsetWidth/2,behavior:reduce.matches?'instant':'smooth'});
     }
   }
+  // The background waits for the scroll to slow down on a project: crossing ten of them at once
+  // must not start ten crossfades. A layer that has faded out is hidden by the CSS.
+  var bgTimer=0;
+  function background(){
+    var l=layers[current], src=panels[current].getAttribute('data-bg-img');
+    if(src && !l.firstChild){ var im=new Image(); im.alt=''; im.decoding='async'; im.src=src; l.appendChild(im); }
+    layers.forEach(function(x){ x.classList.toggle('on',x===l); });
+  }
   function show(i,shown){
     header(shown); mark(i);
     if(i===current) return;
-    var l=layers[i], src=panels[i].getAttribute('data-bg-img');
-    if(src && !l.firstChild){ var im=new Image(); im.alt=''; im.decoding='async'; im.src=src; l.appendChild(im); }
-    if(current>=0) layers[current].classList.remove('on');
-    l.classList.add('on'); current=i;
+    var first=current<0; current=i;
+    clearTimeout(bgTimer);
+    if(first) background(); else bgTimer=setTimeout(background,90);
   }
   // Screenshots of a panel form a deck: while the panel is pinned, each one rises with the scroll
   // and settles on top of the one before. Then the panel holds a moment, and only then the next
@@ -65,113 +72,141 @@
     if(cards.length>1) m.classList.add('multi');
     return cards;
   });
-  var STEP=0.55, HOLD=0.25, OFF=14;   // per card, and how far the next panel rises (fading in) before this one fades, in viewport heights; px between stacked cards
+  // In viewport heights: the scroll each card takes, how long a panel rests once its last card has
+  // settled, and how much of the next panel's rise it takes to fade away. OFF: px between stacked cards.
+  var STEP=0.55, REST=0.2, FADE=0.55, OFF=14;
   // Pinned panels and decks need the shots beside the text: wide screens only.
   function on(){ return !reduce.matches && !narrow.matches; }
   // The pinned scroll distance of each panel is a spacer after it, not a margin: a sticky panel
   // stays put only while its margin box fits above the end of <main>, so with margins the one
   // before the last would come loose before its last shot had risen.
-  var gaps=[], spacers=panels.map(function(el){
+  var spacers=panels.map(function(el){
     var sp=document.createElement('div'); sp.setAttribute('aria-hidden','true'); el.after(sp); return sp;
   });
+  // Everything a frame needs, measured once per layout: where each panel starts in the page as if
+  // nothing were pinned, its height, where it sticks, its pinned distance and where its shots start.
+  // A frame then only needs scrollY; reading positions back would include the transforms it wrote.
+  var geo=[], footY=0, indexEnd=0, vh=innerHeight;
   function layout(){
-    var vh=innerHeight, deck=on(), root=document.documentElement, n=panels.length;
+    var deck=on(), root=document.documentElement;
+    vh=innerHeight;
     root.classList.toggle('deck',deck);
     root.classList.toggle('swipe',narrow.matches);
-    if(!deck){
-      panels.forEach(function(el,i){
-        el.style.top=el.style.transform=el.style.opacity=el.style.pointerEvents='';
+    var heights=panels.map(function(el){ return el.offsetHeight; });
+    geo=panels.map(function(el,i){
+      var g={h:heights[i],gap:0,stick:0,media:0,from:0,to:0};
+      if(deck&&i){  // the hero scrolls normally
+        g.gap=Math.round(vh*((Math.max(1,decks[i].length)-1)*STEP+REST));
+        g.stick=Math.min(0,vh-g.h);  // a panel taller than the view sticks once its bottom reaches the bottom of the view
+      }
+      spacers[i].style.height=g.gap?g.gap+'px':'';
+      el.style.top=deck&&i?g.stick+'px':'';
+      if(!deck){
+        el.style.transform=el.style.opacity=el.style.pointerEvents=el.style.visibility='';
+        el.classList.remove('live');
         decks[i].forEach(function(c){ c.style.transform=c.style.zIndex=c.style.visibility=''; });
-        spacers[i].style.height='';
-        gaps[i]=0;
-      });
-      return;
-    }
-    panels.forEach(function(el,i){
-      gaps[i]=Math.round(vh*(Math.max(1,decks[i].length)-1)*STEP);
-      spacers[i].style.height=gaps[i]+'px';
-      // A panel taller than the view sticks once its bottom reaches the bottom of the view.
-      el.style.top=i?Math.min(0,vh-el.offsetHeight)+'px':'';  // the hero scrolls normally
+      }
+      return g;
     });
-    // The one before the last stays pinned until the last has risen over it.
-    var last=panels[n-1], prev=panels[n-2], stick=function(el){ return Math.min(0,vh-el.offsetHeight); };
-    if(n>2) spacers[n-1].style.height=Math.max(gaps[n-1],Math.ceil(prev.offsetHeight+stick(prev)+stick(last)-last.offsetHeight))+'px';
+    var y=scrollY;
+    geo.forEach(function(g,i){
+      g.y=(i?spacers[i-1].getBoundingClientRect().bottom:panels[0].getBoundingClientRect().top)+y;
+      var box=panels[i].querySelector('.media-box');
+      if(box) g.media=box.offsetTop+box.firstElementChild.offsetTop;
+      // Where the contents start and end inside the panel.
+      [].forEach.call(panels[i].children,function(c){
+        g.from=g.to?Math.min(g.from,c.offsetTop):c.offsetTop; g.to=Math.max(g.to,c.offsetTop+c.offsetHeight);
+      });
+    });
+    // The top of the next panel at which its contents reach this one's: by then this one has faded,
+    // so two texts are never read one through the other.
+    geo.forEach(function(g,i){
+      if(i+1<geo.length) g.clear=Math.max(vh*0.2,g.stick+g.to-geo[i+1].from-vh*0.06);
+    });
+    footY=footer.getBoundingClientRect().top+y;
+    indexEnd=index.getBoundingClientRect().bottom+y-top.offsetHeight;
   }
-  // Each frame first reads every position it needs, then writes every style: a read right after
-  // a write would make the browser recalculate the page, once per panel.
+  function ramp(x){ x=Math.min(1,Math.max(0,x)); return x*x*(3-2*x); }
   function frame(){
     ticking=false;
-    var vh=innerHeight, deck=on(), active=0, n=panels.length;
-    // Reads.
-    var tops=panels.map(function(el){ return el.getBoundingClientRect().top; });
-    var heights=panels.map(function(el){ return el.offsetHeight; });
-    var footTop=footer.getBoundingClientRect().top;
-    var mediaTops=deck?panels.map(function(el,i){
-      return decks[i].length>1?el.querySelector('.media').getBoundingClientRect().top:0;
-    }):null;
-    var shown=index.getBoundingClientRect().bottom<top.offsetHeight;
+    var y=scrollY, deck=on(), active=0, n=panels.length;
+    var tops=geo.map(function(g,i){ return deck&&i?Math.max(g.stick,g.y-y):g.y-y; });
     for(var i=0;i<n;i++) if(tops[i]<=vh*0.5) active=i;
-    // Writes.
+    show(active,y>indexEnd);
     if(!deck){
       // Narrow screens scroll normally; a panel only fades and rises a little as it comes in.
       if(!reduce.matches) panels.forEach(function(el,i){
         if(!i) return;
-        var q=Math.min(1,Math.max(0,(vh-tops[i])/(vh*0.35))), e=q*q*(3-2*q);
+        var e=ramp((vh-tops[i])/(vh*0.35));
         el.style.opacity=e===1?'':String(0.2+0.8*e);
         el.style.transform=e===1?'':'translate3d(0,'+Math.round((1-e)*28)+'px,0)';
       });
-      show(active,shown);
       return;
     }
     panels.forEach(function(el,i){
-      var at=i+1<n?tops[i+1]:footTop;
-      var stickTop=Math.min(0,vh-heights[i]);
-      var pinned=stickTop+heights[i]+gaps[i]-at; // scroll since it pinned
+      if(!i) return;
+      var g=geo[i], at=(i+1<n?geo[i+1].y:footY)-y;
+      // While the next panel rises it fades in, and this one fades and recedes out of its way.
+      var e=0;
+      if(i+1<n){ var start=Math.min(vh,g.clear+vh*FADE); e=ramp((start-at)/(start-g.clear)); }
+      var a=i>1?ramp((vh-tops[i])/(vh*0.5)):1;
+      // A panel already covered is taken out of the page, and only those in view or about to come
+      // in get layers of their own. Otherwise they pile up under the last ones: over a hundred
+      // full-screen layers at the end of the page.
+      var gone=e===1, live=!gone&&tops[i]<vh*1.5;
+      el.style.visibility=gone?'hidden':'';
+      el.classList.toggle('live',live);
+      if(!live){ el.style.opacity=gone?'0':''; el.style.transform=el.style.pointerEvents=''; return; }
       // deck
       var cards=decks[i];
       if(cards.length>1){
-        var below=vh-mediaTops[i]+40;
+        var pinned=g.stick+g.h+g.gap-at; // scroll since it pinned
+        var below=Math.max(vh-tops[i]-g.media+40,0);
         var ts=cards.map(function(c,k){
-          if(!k) return 1;
-          return Math.min(1,Math.max(0,(pinned-(k-1)*vh*STEP)/(vh*STEP)));
+          return k?Math.min(1,Math.max(0,(pinned-(k-1)*vh*STEP)/(vh*STEP))):1;
         });
         cards.forEach(function(c,k){
           var t=ts[k], ease=1-Math.pow(1-t,3), depth=0;
           for(var j=k+1;j<cards.length;j++) depth+=ts[j];
-          var y=k?(1-ease)*Math.max(below,0)+k*OFF:0;
+          var dy=k?(1-ease)*below+k*OFF:0;
           c.style.zIndex=String(k+1);
-          c.style.transform='translate3d(0,'+y+'px,0) scale('+(1-0.05*depth)+')';
+          c.style.transform='translate3d(0,'+dy+'px,0) scale('+(1-0.05*depth)+')';
           c.style.visibility=(k&&t===0)?'hidden':'';
         });
       }
-      // While the next panel rises it fades in; once it has risen HOLD, this one fades and recedes.
-      var e=0, a=1;
-      if(i+1<n && i>0){
-        var p=Math.min(1,Math.max(0,(vh-tops[i+1]-vh*HOLD)/(vh*0.55)));
-        e=p*p*(3-2*p);
-      }
-      if(i>1){
-        var q=Math.min(1,Math.max(0,(vh-tops[i])/(vh*0.5)));
-        a=q*q*(3-2*q);
-      }
       var o=a*(1-e);
-      if(o===1){ el.style.opacity=''; el.style.transform=''; el.style.pointerEvents=''; return; }
-      el.style.opacity=String(o);
+      el.style.opacity=o===1?'':String(o);
       el.style.transform=e?'scale('+(1-0.1*e)+')':'';
       el.style.pointerEvents=e>0.5?'none':'';
     });
-    show(active,shown);
   }
   function onScroll(){ if(!ticking){ ticking=true; requestAnimationFrame(frame); } }
   addEventListener('scroll',onScroll,{passive:true});
   addEventListener('resize',function(){ layout(); onScroll(); });
+  // Fonts, images or anything else that changes a panel's height moves all those after it.
+  if(window.ResizeObserver){
+    var ro=new ResizeObserver(function(){ layout(); onScroll(); });
+    panels.concat(footer).forEach(function(el){ ro.observe(el); });
+  }
   [reduce,narrow].forEach(function(q){ if(q.addEventListener) q.addEventListener('change',function(){ layout(); onScroll(); }); });
   // A link with a #project lands on it at once, with the layout settled; smooth scrolling is
   // turned on only after that, for clicks inside the page.
+  var landed=-1;
   function land(){
     var t=location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if(t) scrollTo({top:t.getBoundingClientRect().top+scrollY,behavior:'instant'});
+    if(!t||(landed>=0&&Math.abs(scrollY-landed)>2)) return;  // the reader has already moved on
+    scrollTo({top:t.getBoundingClientRect().top+scrollY,behavior:'instant'}); landed=scrollY;
   }
+  // Smooth only towards a project nearby: a far one would flash all those in between.
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('a[href^="#"]');
+    if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
+    var t=document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
+    var far=Math.abs(t?t.getBoundingClientRect().top:scrollY)>vh*4, root=document.documentElement;
+    if(!far||!root.classList.contains('smooth')) return;
+    root.classList.remove('smooth');
+    setTimeout(function(){ root.classList.add('smooth'); },100);
+  });
   // The other language's link lands on the project in front.
   [].slice.call(document.querySelectorAll('a.lang')).forEach(function(a){
     var base=a.getAttribute('href').split('#')[0];
@@ -180,12 +215,11 @@
       a.setAttribute('href',base+(id?'#'+id:''));
     });
   });
-  land(); frame();
+  layout(); land(); frame();
   addEventListener('load',function(){
     layout(); land(); frame();
     requestAnimationFrame(function(){ document.documentElement.classList.add('smooth'); });
   });
-  layout(); frame();
 
   // Tabs in code cards: click, or the arrow keys once a tab has the focus.
   document.querySelectorAll('[data-tabs]').forEach(function(card){
