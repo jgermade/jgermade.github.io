@@ -117,6 +117,9 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monosp
 .swipe .media.multi .shot img{flex:1 0 auto;height:auto;object-fit:cover;object-position:0 0}
 .swipe .media.multi .shot figcaption{flex:none}
 .swipe .media.multi>.pair>.shot img{flex:none;object-fit:contain}  /* shown whole, not cropped */
+.swipe .media.multi:has(>.term){align-items:flex-start}  /* a terminal is taller than the shots: don't stretch them to match */
+.swipe .media.multi:has(>.term)>.shot img{flex:none}
+.swipe .media.multi>.term pre{font-size:11px;line-height:1.6;padding:12px 14px}
 .anchor{display:block;height:0}
 @media (min-width:980px){
   .project{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:start}
@@ -184,7 +187,7 @@ code,.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monosp
 .chain .node b{display:block;font-size:14px}
 .chain .node small{display:block;font:12px "JetBrains Mono",monospace;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chain .arrow{align-self:center;color:var(--ink-3);font-weight:700}
-@media (max-width:560px){.chain{flex-direction:column}.chain .arrow{transform:rotate(90deg);align-self:center}}
+@media (max-width:560px){.chain{flex-direction:column}.chain .node{flex:none}.chain .arrow{transform:rotate(90deg);align-self:center}}
 table.st{width:100%;border-collapse:collapse;font-size:14px}
 table.st td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
 table.st td:first-child{font-family:"JetBrains Mono",monospace;font-size:13px;white-space:nowrap;color:var(--ink)}
