@@ -209,7 +209,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
 @media (prefers-reduced-motion:reduce){.stage .layer{transition:none}}
 
 /* project icons in the header, once the hero's list has gone under it */
-.mini{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 8px;overflow-x:auto;scrollbar-width:none;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .25s,transform .25s,visibility .25s}
+.mini{flex:1;min-width:0;position:relative;display:flex;align-items:center;justify-content:safe center;gap:4px;padding:6px 8px;overflow-x:auto;scrollbar-width:none;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .25s,transform .25s,visibility .25s}
 .mini::-webkit-scrollbar{display:none}
 .minis .mini{opacity:1;visibility:visible;transform:none}
 .mini a{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;opacity:.4;filter:saturate(.5);transition:opacity .2s,transform .2s,filter .2s,background .2s}
