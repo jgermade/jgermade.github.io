@@ -526,12 +526,13 @@
     </div>
     <div class="media">
       <figure class="shot"><img src="../img/deploymatic-dashboard.webp" width="1920" height="1200" alt="Panel de DeployMatic con los últimos despliegues y su estado" loading="lazy"><figcaption>Últimos despliegues y actividad del servidor.</figcaption></figure>
+      <figure class="shot"><img src="../img/deploymatic-rejected.webp" width="1920" height="1200" alt="Despliegue fallido con su digest fijado, la identidad que lo pidió y el error de la firma" loading="lazy"><figcaption>Un despliegue detenido porque su firma no cumple la política. Datos de ejemplo.</figcaption></figure>
       <figure class="shot"><img src="../img/deploymatic-builder.webp" width="1920" height="1200" alt="Diálogo de despliegue con la imagen elegida y el comando generado" loading="lazy"><figcaption>Preparación de una solicitud de despliegue.</figcaption></figure>
     </div>
   </article>
 
   <span class="anchor" id="k8smatic"></span>
-  <article class="project" data-id="k8smatic" data-bg="#326ce5 #06b6d4" data-bg-img="../img/k8smatic.webp">
+  <article class="project" data-id="k8smatic" data-bg="#326ce5 #06b6d4" data-bg-img="../img/k8smatic-diff.webp">
     <div class="text">
       <div class="kicker">Gestión de Kubernetes</div>
       <div class="p-head"><img src="../img/k8smatic.svg" alt=""><div><span class="num">16</span><h3>k8smatic</h3></div></div>
@@ -543,7 +544,9 @@
       </div>
     </div>
     <div class="media">
-      <figure class="shot"><img src="../img/k8smatic.webp" width="1730" height="540" alt="Grafo de recursos con los cambios resaltados en el espacio de nombres shop" loading="lazy"><figcaption>Comparación del clúster activo con el archivo de configuración.</figcaption></figure>
+      <figure class="shot"><img src="../img/k8smatic-diff.webp" width="1860" height="1163" alt="Grafo de recursos con un panel que muestra el despliegue web pasando de 2 a 3 réplicas" loading="lazy"><figcaption>Lo que cambiaría al aplicar el archivo, objeto a objeto.</figcaption></figure>
+      <figure class="shot"><img src="../img/k8smatic-graph.webp" width="1860" height="1163" alt="Grafo en vivo de ingresses, servicios, despliegues, pods y volúmenes agrupados por release de Helm" loading="lazy"><figcaption>El grafo en vivo, agrupado por espacio de nombres y release de Helm.</figcaption></figure>
+      <figure class="shot"><img src="../img/k8smatic-stack.webp" width="1860" height="1163" alt="Archivo de configuración con las releases web y api, sus charts y sus valores" loading="lazy"><figcaption>El archivo de configuración: las releases que debe ejecutar el clúster.</figcaption></figure>
     </div>
   </article>
 
@@ -562,11 +565,47 @@
     </div>
     <div class="media">
       <figure class="shot"><img src="../img/nativemd.webp" width="1440" height="900" alt="Lista de juegos de nativemd-hedge con selectores de ROM para Sonic 1 y 2 y guía de teclado" loading="lazy"><figcaption>Selección de una ROM local en el reproductor web.</figcaption></figure>
+      <div class="term">
+        <div class="term-bar"><i></i><i></i><i></i><span>zsh</span></div>
+<pre><span class="c"># 10 fotogramas del programa de prueba: código 68000 y C</span>
+<span class="p">$</span> nmd-tracediff oracle.trace hello.trace
+<span class="o">traces match (342 accesses)</span>
+
+<span class="c"># Una versión con un fallo a propósito: detecta el acceso exacto</span>
+<span class="p">$</span> hello_suite_bug hello.bin --call VInt …
+traces diverge at access 9
+    …
+    R8 A10003 -&gt; 33
+    W8 FF0003 &lt;- 00
+  expected (oracle:9): R8 FF0002 -&gt; 01
+  actual   (C:10):     W8 FF0002 &lt;- 00
+  <span class="tg">FAIL</span></pre>
+      </div>
+      <div class="term">
+        <div class="term-bar"><i></i><i></i><i></i><span>hello.s · hello_game.c</span></div>
+<pre><span class="c">; El código 68000 original (tests/hello/hello.s)</span>
+ReadPad: move.b  #$40,IO_DATA1
+         move.b  IO_DATA1,d0
+         andi.b  #$3F,d0
+         move.b  #0,IO_DATA1
+         move.b  IO_DATA1,d1
+
+<span class="c">/* La misma rutina en C (tests/hello/hello_game.c) */</span>
+<span class="kw">static</span> uint8_t read_pad(<span class="kw">void</span>)
+{
+    m68k_wr8(HW_IO_DATA1, <span class="nu">0x40</span>);
+    uint8_t hi = m68k_rd8(HW_IO_DATA1);
+    m68k_wr8(HW_IO_DATA1, <span class="nu">0x00</span>);
+    uint8_t lo = m68k_rd8(HW_IO_DATA1);
+    uint8_t v = (uint8_t)((hi &amp; <span class="nu">0x3F</span>) | ((lo &lt;&lt; <span class="nu">2</span>) &amp; <span class="nu">0xC0</span>));
+    <span class="kw">return</span> (uint8_t)~v;
+}</pre>
+      </div>
     </div>
   </article>
 
   <span class="anchor" id="templaitor"></span>
-  <article class="project" data-id="templaitor" data-bg="#9333ea #f59e0b" data-bg-img="../img/templaitor-design.webp">
+  <article class="project" data-id="templaitor" data-bg="#9333ea #f59e0b" data-bg-img="../img/templaitor-components.webp">
     <div class="text">
       <div class="kicker">Editor visual de plantillas</div>
       <div class="p-head"><img src="../img/templaitor.svg" alt=""><div><span class="num">18</span><h3>templaitor</h3></div></div>
@@ -578,13 +617,14 @@
       </div>
     </div>
     <div class="media">
-      <figure class="shot"><img src="../img/templaitor-design.webp" width="1440" height="860" alt="Editor de correo con el título seleccionado entre el árbol de bloques y el panel de propiedades" loading="lazy"><figcaption>Edición de un título en la vista de diseño.</figcaption></figure>
-      <figure class="shot"><img src="../img/templaitor-accessibility.webp" width="1440" height="860" alt="Vista previa de una confirmación de pedido con resultados WCAG en el lateral" loading="lazy"><figcaption>Comprobaciones de accesibilidad junto al correo generado.</figcaption></figure>
+      <figure class="shot"><img src="../img/templaitor-components.webp" width="1920" height="1200" alt="Confirmación de pedido en el editor con un botón reutilizable seleccionado y sus parámetros en el lateral" loading="lazy"><figcaption>Edición de un botón reutilizable en la vista de diseño.</figcaption></figure>
+      <figure class="shot"><img src="../img/templaitor-pdf.webp" width="1920" height="1200" alt="Plantilla de factura con datos de ejemplo y la lista de comprobaciones de accesibilidad superadas" loading="lazy"><figcaption>Plantilla de una factura en PDF con sus comprobaciones de accesibilidad.</figcaption></figure>
+      <figure class="shot"><img src="../img/templaitor-code.webp" width="1920" height="1200" alt="Código MJML con variables tipadas junto al correo generado" loading="lazy"><figcaption>El código MJML junto al correo generado.</figcaption></figure>
     </div>
   </article>
 
   <span class="anchor" id="a11y-pdf"></span>
-  <article class="project" data-id="a11y-pdf" data-bg="#dc3545 #f59e0b" data-bg-img="../img/a11y-pdf.webp">
+  <article class="project" data-id="a11y-pdf" data-bg="#dc3545 #f59e0b" data-bg-img="../img/a11y-pdf-pages.webp">
     <div class="text">
       <div class="kicker">PDF accesibles</div>
       <div class="p-head"><img src="../img/a11y-pdf.svg" alt=""><div><span class="num">19</span><h3>a11y-pdf</h3></div></div>
@@ -596,12 +636,28 @@
       </div>
     </div>
     <div class="media">
-      <figure class="shot"><img src="../img/a11y-pdf.webp" width="1440" height="896" alt="PDF generado con ventas trimestrales por región, encabezados de columna y totales" loading="lazy"><figcaption>Tabla HTML de ejemplo convertida con a11y-pdf. El PDF superó las 55 comprobaciones aplicables de PDF/UA-1.</figcaption></figure>
+      <figure class="shot"><img src="../img/a11y-pdf-pages.webp" width="1920" height="1200" alt="Dos páginas PDF: un informe con gráfico y tabla, y un formulario con campos rellenados" loading="lazy"><figcaption>Un informe y un formulario rellenable generados desde HTML y CSS.</figcaption></figure>
+      <div class="term">
+        <div class="term-bar"><i></i><i></i><i></i><span>zsh</span></div>
+<pre><span class="c"># El informe de la captura anterior</span>
+<span class="p">$</span> a11y-pdf check report.pdf
+<span class="o">PDF/UA-1 check: PASS</span> (0 of 63 applicable rules failed)
+
+<span class="c"># Un PDF exportado sin etiquetas</span>
+<span class="p">$</span> a11y-pdf check old.pdf
+<span class="tg">PDF/UA-1 check: FAIL</span> (8 of 21 applicable rules failed)
+FAIL ua1-7.1-3   All content is either tagged or
+                 marked as an artifact.
+FAIL ua1-7.1-9   The XMP metadata has a dc:title.
+FAIL ua1-7.1-11  The catalog has a StructTreeRoot.
+FAIL ua1-7.2-34  Text in page content has a language.
+…</pre>
+      </div>
     </div>
   </article>
 
   <span class="anchor" id="a11y-checker"></span>
-  <article class="project" data-id="a11y-checker" data-bg="#089981 #2563eb" data-bg-img="../img/a11y-checker.webp">
+  <article class="project" data-id="a11y-checker" data-bg="#089981 #2563eb" data-bg-img="../img/a11y-checker-panel.webp">
     <div class="text">
       <div class="kicker">Accesibilidad web</div>
       <div class="p-head"><img src="../img/a11y-checker.svg" alt=""><div><span class="num">20</span><h3>a11y-checker</h3></div></div>
@@ -613,6 +669,8 @@
       </div>
     </div>
     <div class="media">
+      <figure class="shot"><img src="../img/a11y-checker-panel.webp" width="1920" height="1128" alt="Página de una tienda con una imagen marcada en rojo y el panel de la extensión explicando que le falta texto alternativo" loading="lazy"><figcaption>La extensión en una tienda de prueba: un problema, detectado por tres motores.</figcaption></figure>
+      <figure class="shot"><img src="../img/a11y-checker-reader.webp" width="1920" height="1128" alt="Pestaña del lector de pantalla con lo que NVDA anuncia en cada elemento y un botón sin nombre resaltado" loading="lazy"><figcaption>Lo que anunciaría NVDA, elemento a elemento.</figcaption></figure>
       <figure class="shot"><img src="../img/a11y-checker.webp" width="1440" height="900" alt="Informe HTML que señala un botón sin nombre y la falta de texto alternativo" loading="lazy"><figcaption>Informe de accesibilidad de un formulario de suscripción de prueba.</figcaption></figure>
     </div>
   </article>
@@ -631,12 +689,13 @@
     </div>
     <div class="media">
       <figure class="shot"><img src="../img/deskhopper.webp" width="1440" height="900" alt="Web de DeskHopper con tres monitores de dos ordenadores y la trayectoria del puntero" loading="lazy"><figcaption>Cómo pasa el puntero de una pantalla a otra.</figcaption></figure>
-      <figure class="shot"><img src="../img/desk-config.webp" width="1440" height="900" alt="Pestaña Outputs de DeskHopper con los ajustes de las salidas A y B" loading="lazy"><figcaption>Configuración de las salidas antes de conectar el dispositivo.</figcaption></figure>
+      <figure class="shot"><img src="../img/deskhopper-layouts.webp" width="1920" height="1200" alt="Editor de distribución con cuatro pantallas de dos ordenadores colocadas borde con borde" loading="lazy"><figcaption>Dibujando la distribución de los monitores. Configuración de ejemplo.</figcaption></figure>
+      <figure class="shot"><img src="../img/deskhopper-remaps.webp" width="1920" height="1200" alt="Lista de teclas y botones del ratón reasignados, con el ordenador al que se aplica cada uno" loading="lazy"><figcaption>Teclas y botones reasignados para cada ordenador.</figcaption></figure>
     </div>
   </article>
 
   <span class="anchor" id="lan-c0d3r"></span>
-  <article class="project" data-id="lan-c0d3r" data-bg="#0d9488 #6366f1" data-bg-img="../img/lan-c0d3r.webp">
+  <article class="project" data-id="lan-c0d3r" data-bg="#0d9488 #6366f1" data-bg-img="../img/lan-c0d3r-machine.webp">
     <div class="text">
       <div class="kicker">Agentes en tu red local</div>
       <div class="p-head"><img src="../img/lan-c0d3r.svg" alt=""><div><span class="num">22</span><h3>lan-c0d3r</h3></div></div>
@@ -648,6 +707,8 @@
       </div>
     </div>
     <div class="media">
+      <figure class="shot"><img src="../img/lan-c0d3r-machine.webp" width="1740" height="1088" alt="Página de una máquina con su estado, el botón para encenderla y sus sesiones agrupadas por agente" loading="lazy"><figcaption>Una máquina y sus sesiones de tmux. Red de ejemplo.</figcaption></figure>
+      <figure class="shot"><img src="../img/lan-c0d3r-terminal.webp" width="1740" height="1088" alt="Terminal en el navegador conectada a una sesión de tmux, con un diff de git y las pruebas superadas" loading="lazy"><figcaption>Una sesión de tmux abierta en el navegador.</figcaption></figure>
       <figure class="shot"><img src="../img/lan-c0d3r.webp" width="1440" height="900" alt="Demo interactiva con la pasarela, tres equipos y una sesión de terminal" loading="lazy"><figcaption>La red y una sesión de ejemplo en la web del proyecto.</figcaption></figure>
     </div>
   </article>
